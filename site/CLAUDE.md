@@ -59,7 +59,16 @@ Diferente do deck (`../index.html` e `../deck/`), que roda sem build, por `file:
   - Para quando sai da tela. Com `prefers-reduced-motion` nada se move sozinho; só gira enquanto é arrastado.
   - Em `npm run dev`: `?vista=frente|lado|cima` fixa a câmera; `window.__cena` mostra o estado da interação.
 - `public/logo.svg` é um **rascunho** feito a partir da descrição do brief §8; troque pelo logo oficial.
-- Ainda sem animação GSAP nas seções.
+- **Hero em 4 atos** (`src/sections/Inicio.tsx`, roteiro em `roteiro_scroll.md`): o texto dos 4 atos está no JSX;
+  a animação só revela. Três modos:
+  - desktop com movimento: `ScrollTrigger` com `pin` e `scrub` passa pelos atos e comanda a cena 3D pelo objeto
+    `Roteiro` (`src/three/roteiro.ts`: câmera, giro, calor da luz, queda dos grãos, pilha);
+  - desktop com `prefers-reduced-motion`: sem pin e sem 3D, cada ato com a imagem do seu estado final;
+  - abaixo de 768 px: sem 3D, com a imagem do ato 3; os atos aparecem ao rolar.
+  As imagens (`public/hero/ato-1..4.webp`) saem de `npm run imagens:atos`: **gere de novo sempre que mudar a cena 3D**.
+- **Receitas** em `src/anim/receitas.ts`: `reveal` e `countUp`, portadas do deck (mesmas opções). `src/anim/useEntrada.ts`
+  monta a entrada de uma seção ao rolar (planos e números) só sem movimento reduzido e restaura os contadores ao desmontar.
+  Registre plugins do GSAP só em `src/anim/gsap.ts`.
 
 ## Animação (GSAP) e 3D: regras herdadas da skill animated-scenes
 
@@ -98,4 +107,5 @@ npm install
 npm run dev            # http://localhost:5173
 npm run build          # tsc + vite build → dist/
 npm run check          # build + check:tokens
+npm run imagens:atos   # fotografa os 4 atos do hero → public/hero/*.webp (usa o Playwright da raiz)
 ```

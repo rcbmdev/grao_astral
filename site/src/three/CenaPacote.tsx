@@ -1,12 +1,13 @@
 import { Decal, Environment, Lightformer, SoftShadows } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { type Group, MeshStandardMaterial, type Texture } from 'three'
+import { type BufferGeometry, Color, type DirectionalLight, type Group, MeshStandardMaterial, type Texture, Vector3 } from 'three'
 import { type Controle, novoControle } from './controle'
 import { ESTAMPA, criarEstampa } from './estampa'
 import { PACOTE, frente, geometriaDoCorpo } from './forma'
 import { Graos } from './Graos'
 import { criarKraft } from './kraft'
+import { COPIAS, FOV_ROTEIRO, type Roteiro } from './roteiro'
 import { lerTokens, type Token } from './tokens'
 
 // Pacote stand-up da Grão Austral, só com primitivas: corpo deformado (forma.ts), topo dobrado,
@@ -17,6 +18,10 @@ import { lerTokens, type Token } from './tokens'
 // Interação: arrastar gira o pacote (com inércia ao soltar); no desktop ele inclina na direção do mouse,
 // no celular na direção em que o aparelho é inclinado. Com prefers-reduced-motion nada se move sozinho:
 // o pacote só gira enquanto é arrastado.
+//
+// Com a prop `roteiro` (hero com rolagem em 4 atos), câmera, giro do pacote, cor da luz, queda dos grãos
+// e a pilha de pacotes passam a seguir esse objeto, que a timeline do ScrollTrigger anima. Aí o pacote
+// não gira sozinho (o giro é do roteiro); o arraste ainda gira, e o pacote volta à pose do ato ao soltar.
 
 type Vista = 'frente' | 'lado' | 'cima'
 // Só em desenvolvimento: ?vista=frente|lado|cima fixa a câmera e para o giro, para conferir a modelagem.
@@ -65,13 +70,12 @@ function LigarControle({ controle }: { controle: React.RefObject<Controle> }) {
   return null
 }
 
-type PropsPacote = { cores: Record<Token, string>; animado: boolean; controle: React.RefObject<Controle> }
+type Estampa = { tinta: Texture; verniz: Texture }
+type Materiais = { papel: MeshStandardMaterial; corpo: BufferGeometry; estampa: Estampa | null; cores: Record<Token, string> }
 
-function Pacote({ cores, animado, controle }: PropsPacote) {
-  const inclinacao = useRef<Group>(null)
-  const giro = useRef<Group>(null)
+/** Os materiais e a estampa, criados uma vez e usados pelo pacote principal e pelas cópias da pilha. */
+function useMateriais(cores: Record<Token, string>, controle: React.RefObject<Controle>): Materiais {
   const corpo = useMemo(geometriaDoCorpo, [])
-
   // papel kraft: um material só para corpo, solda, dobra e aba
   const papel = useMemo(() => {
     const { mapa, bump } = criarKraft(cores)
@@ -79,32 +83,19 @@ function Pacote({ cores, animado, controle }: PropsPacote) {
   }, [cores])
   useEffect(() => () => { papel.map?.dispose(); papel.bumpMap?.dispose(); papel.dispose() }, [papel])
 
-  const [estampa, setEstampa] = useState<{ tinta: Texture; verniz: Texture } | null>(null)
+  const [estampa, setEstampa] = useState<Estampa | null>(null)
   useEffect(() => {
     let vivo = true
-    let tex: { tinta: Texture; verniz: Texture } | undefined
-    const liberar = (t: typeof tex) => { t?.tinta.dispose(); t?.verniz.dispose() }
+    let tex: Estampa | undefined
+    const liberar = (t?: Estampa) => { t?.tinta.dispose(); t?.verniz.dispose() }
     criarEstampa().then(t => { tex = t; if (vivo) { setEstampa(t); controle.current.invalidar() } else liberar(t) })
     return () => { vivo = false; liberar(tex) }
   }, [controle])
+  return { papel, corpo, estampa, cores }
+}
 
-  useFrame((_, delta) => {
-    const ctl = controle.current
-    const dt = Math.min(delta, 0.1)
-    if (!ctl.arrastando) {
-      // depois de soltar, a velocidade do arraste volta aos poucos para o giro normal: é a inércia
-      const alvo = animado ? VELOCIDADE : 0
-      ctl.velocidade += (alvo - ctl.velocidade) * (1 - Math.exp(-dt * INERCIA))
-      ctl.angulo += ctl.velocidade * dt
-    }
-    giro.current!.rotation.y = ctl.angulo
-
-    const k = 1 - Math.exp(-dt * 4)
-    const g = inclinacao.current!
-    g.rotation.y += (ctl.inclinacao.x * INCLINA.y - g.rotation.y) * k
-    g.rotation.x += (ctl.inclinacao.y * INCLINA.x - g.rotation.x) * k
-  })
-
+/** O pacote em si, com a base no chão (y = 0) e a frente para +z. */
+function ModeloPacote({ papel, corpo, estampa, cores }: Materiais) {
   const { largura: W, altura: H } = PACOTE
   const topo = H / 2                     // y do topo do corpo, no espaço do corpo (centro em 0)
   const valvula = frente(0.42)
@@ -114,75 +105,187 @@ function Pacote({ cores, animado, controle }: PropsPacote) {
   const dobra = { y: yDobra, angulo: Math.atan2(zPonta - 0.05, ABA) }
 
   return (
-    <group ref={inclinacao} position-y={CENTRO_Y}>
-      <group ref={giro} position-y={-CENTRO_Y}>
-        <group position-y={H / 2}>
-          {/* corpo em papel kraft, com a estampa projetada na frente */}
-          <mesh geometry={corpo} material={papel} castShadow receiveShadow>
-            {estampa && (
-              <>
-                {/* verniz localizado: a silhueta do logo, em café brilhante. O reflexo da faixa de luz passa
-                    por ela quando o pacote gira; o papel em volta continua fosco */}
-                <Decal position={DECAL.posicao} scale={DECAL.escala}>
-                  <meshPhysicalMaterial
-                    map={estampa.verniz}
-                    transparent
-                    roughness={0.14}
-                    clearcoat={1}
-                    clearcoatRoughness={0.03}
-                    envMapIntensity={2.6}
-                    polygonOffset
-                    polygonOffsetFactor={-2}
-                  />
-                </Decal>
-                {/* tinta creme por cima, também envernizada */}
-                <Decal position={DECAL.posicao} scale={DECAL.escala}>
-                  <meshPhysicalMaterial
-                    map={estampa.tinta}
-                    transparent
-                    roughness={0.3}
-                    clearcoat={1}
-                    clearcoatRoughness={0.05}
-                    envMapIntensity={1.4}
-                    polygonOffset
-                    polygonOffsetFactor={-4}
-                  />
-                </Decal>
-              </>
-            )}
-          </mesh>
+    <group position-y={H / 2}>
+      {/* corpo em papel kraft, com a estampa projetada na frente */}
+      <mesh geometry={corpo} material={papel} castShadow receiveShadow>
+        {estampa && (
+          <>
+            {/* verniz localizado: a silhueta do logo, em café brilhante. O reflexo da faixa de luz passa
+                por ela quando o pacote gira; o papel em volta continua fosco */}
+            <Decal position={DECAL.posicao} scale={DECAL.escala}>
+              <meshPhysicalMaterial
+                map={estampa.verniz}
+                transparent
+                roughness={0.14}
+                clearcoat={1}
+                clearcoatRoughness={0.03}
+                envMapIntensity={2.6}
+                polygonOffset
+                polygonOffsetFactor={-2}
+              />
+            </Decal>
+            {/* tinta creme por cima, também envernizada */}
+            <Decal position={DECAL.posicao} scale={DECAL.escala}>
+              <meshPhysicalMaterial
+                map={estampa.tinta}
+                transparent
+                roughness={0.3}
+                clearcoat={1}
+                clearcoatRoughness={0.05}
+                envMapIntensity={1.4}
+                polygonOffset
+                polygonOffsetFactor={-4}
+              />
+            </Decal>
+          </>
+        )}
+      </mesh>
 
-          {/* topo: a solda sobe, faz a dobra (o rolo) e cai para a frente, deitada sobre a curva do corpo */}
-          <mesh position={[0, topo + 0.03, 0]} material={papel} castShadow>
-            <boxGeometry args={[W * 0.97, 0.1, 0.07]} />
-          </mesh>
-          <mesh position={[0, dobra.y, 0.01]} rotation-z={Math.PI / 2} material={papel} castShadow>
-            <cylinderGeometry args={[0.045, 0.045, W * 0.97, 24]} />
-          </mesh>
-          <group position={[0, dobra.y, 0.05]} rotation-x={-dobra.angulo}>
-            <mesh position={[0, -ABA / 2, 0]} material={papel} castShadow receiveShadow>
-              <boxGeometry args={[W * 0.97, ABA, 0.035]} />
-            </mesh>
-          </group>
+      {/* topo: a solda sobe, faz a dobra (o rolo) e cai para a frente, deitada sobre a curva do corpo */}
+      <mesh position={[0, topo + 0.03, 0]} material={papel} castShadow>
+        <boxGeometry args={[W * 0.97, 0.1, 0.07]} />
+      </mesh>
+      <mesh position={[0, dobra.y, 0.01]} rotation-z={Math.PI / 2} material={papel} castShadow>
+        <cylinderGeometry args={[0.045, 0.045, W * 0.97, 24]} />
+      </mesh>
+      <group position={[0, dobra.y, 0.05]} rotation-x={-dobra.angulo}>
+        <mesh position={[0, -ABA / 2, 0]} material={papel} castShadow receiveShadow>
+          <boxGeometry args={[W * 0.97, ABA, 0.035]} />
+        </mesh>
+      </group>
 
-          {/* válvula redonda, encostada na curva da frente */}
-          <group position={[0, 0.42, valvula.z]} rotation-x={valvula.inclinacao}>
-            <mesh rotation-x={Math.PI / 2} position-z={0.008} castShadow>
-              <cylinderGeometry args={[0.105, 0.105, 0.025, 40]} />
-              <meshStandardMaterial color={cores.fg} roughness={0.45} envMapIntensity={0.6} />
-            </mesh>
-            <mesh position-z={0.022}>
-              <torusGeometry args={[0.068, 0.009, 12, 40]} />
-              <meshStandardMaterial color={cores['fg-muted']} roughness={0.4} envMapIntensity={0.6} />
-            </mesh>
-            <mesh rotation-x={Math.PI / 2} position-z={0.022}>
-              <cylinderGeometry args={[0.022, 0.022, 0.01, 20]} />
-              <meshStandardMaterial color={cores['fg-muted']} roughness={0.4} envMapIntensity={0.6} />
-            </mesh>
-          </group>
-        </group>
+      {/* válvula redonda, encostada na curva da frente */}
+      <group position={[0, 0.42, valvula.z]} rotation-x={valvula.inclinacao}>
+        <mesh rotation-x={Math.PI / 2} position-z={0.008} castShadow>
+          <cylinderGeometry args={[0.105, 0.105, 0.025, 40]} />
+          <meshStandardMaterial color={cores.fg} roughness={0.45} envMapIntensity={0.6} />
+        </mesh>
+        <mesh position-z={0.022}>
+          <torusGeometry args={[0.068, 0.009, 12, 40]} />
+          <meshStandardMaterial color={cores['fg-muted']} roughness={0.4} envMapIntensity={0.6} />
+        </mesh>
+        <mesh rotation-x={Math.PI / 2} position-z={0.022}>
+          <cylinderGeometry args={[0.022, 0.022, 0.01, 20]} />
+          <meshStandardMaterial color={cores['fg-muted']} roughness={0.4} envMapIntensity={0.6} />
+        </mesh>
       </group>
     </group>
+  )
+}
+
+type PropsPacote = { materiais: Materiais; animado: boolean; controle: React.RefObject<Controle>; roteiro?: Roteiro }
+
+function Pacote({ materiais, animado, controle, roteiro }: PropsPacote) {
+  const inclinacao = useRef<Group>(null)
+  const giro = useRef<Group>(null)
+
+  useFrame(({ clock }, delta) => {
+    const ctl = controle.current
+    const dt = Math.min(delta, 0.1)
+    if (!ctl.arrastando) {
+      if (roteiro) {
+        // no roteiro o arraste é um desvio da pose do ato: o embalo some e o pacote volta à pose
+        ctl.angulo += ctl.velocidade * dt
+        ctl.velocidade *= Math.exp(-dt * 2.4)
+        ctl.angulo *= Math.exp(-dt * 1.1)
+      } else {
+        // depois de soltar, a velocidade do arraste volta aos poucos para o giro normal: é a inércia
+        const alvo = animado ? VELOCIDADE : 0
+        ctl.velocidade += (alvo - ctl.velocidade) * (1 - Math.exp(-dt * INERCIA))
+        ctl.angulo += ctl.velocidade * dt
+      }
+    }
+    // no roteiro, um balanço leve no lugar do giro contínuo, para o pacote não ficar duro
+    const balanco = roteiro && animado ? Math.sin(clock.elapsedTime * 0.5) * 0.08 : 0
+    giro.current!.rotation.y = (roteiro ? roteiro.giro + balanco : 0) + ctl.angulo
+
+    const k = 1 - Math.exp(-dt * 4)
+    const g = inclinacao.current!
+    g.rotation.y += (ctl.inclinacao.x * INCLINA.y - g.rotation.y) * k
+    g.rotation.x += (ctl.inclinacao.y * INCLINA.x - g.rotation.x) * k
+  })
+
+  return (
+    <group ref={inclinacao} position-y={CENTRO_Y}>
+      <group ref={giro} position-y={-CENTRO_Y}>
+        <ModeloPacote {...materiais} />
+      </group>
+    </group>
+  )
+}
+
+/**
+ * Ato 4: o pacote "se multiplica" numa pilha. Cada cópia sai de dentro do pacote principal, pequena,
+ * e vai deitando até o seu lugar na pilha, atrás e à direita. As camadas alternam a ponta (cabeça e pé),
+ * para a pilha ficar reta apesar de o pacote ser mais grosso embaixo.
+ */
+const PILHA = { x: 2.0, z: -0.7, base: 0.36, passo: 0.47 }
+
+function Pilha({ materiais, roteiro }: { materiais: Materiais; roteiro: Roteiro }) {
+  const copias = useRef<(Group | null)[]>([])
+  const deitar = useRef<(Group | null)[]>([])
+  const tmp = useMemo(() => ({ de: new Vector3(0, CENTRO_Y, 0), para: new Vector3() }), [])
+
+  useFrame(() => {
+    roteiro.pilha.forEach((c, i) => {
+      const g = copias.current[i], d = deitar.current[i]
+      if (!g || !d) return
+      const p = c.p
+      g.visible = p > 0.001
+      if (!g.visible) return
+      const t = Math.min(1, Math.max(0, p))                         // posição pode passar de 1 (back.out); escala e giro não
+      tmp.para.set(PILHA.x + (i % 2 ? 0.06 : -0.04), PILHA.base + i * PILHA.passo, PILHA.z)
+      g.position.lerpVectors(tmp.de, tmp.para, p)
+      g.rotation.y = (i % 2 ? Math.PI : 0) + 0.12 * Math.sin(i * 1.7) - 0.25
+      g.scale.setScalar(0.25 + 0.75 * t)
+      d.rotation.x = -Math.PI / 2 * t
+    })
+  })
+
+  return (
+    <>
+      {Array.from({ length: COPIAS }, (_, i) => (
+        <group key={i} ref={el => { copias.current[i] = el }} visible={false}>
+          <group ref={el => { deitar.current[i] = el }}>
+            {/* o centro da cópia (meio do pacote) fica na origem do grupo, para girar e deitar em volta dele */}
+            <group position-y={-PACOTE.altura / 2}>
+              <ModeloPacote {...materiais} />
+            </group>
+          </group>
+        </group>
+      ))}
+    </>
+  )
+}
+
+/** No roteiro, câmera e luz seguem o objeto que a rolagem anima. */
+function CameraELuzDoRoteiro({ roteiro, luz, cores }: { roteiro: Roteiro; luz: React.RefObject<DirectionalLight | null>; cores: Record<Token, string> }) {
+  const camera = useThree(s => s.camera)
+  const tmp = useMemo(() => ({ alvo: new Vector3(), creme: new Color(cores.bg), terracota: new Color(cores['accent-fill']) }), [cores])
+  useEffect(() => {
+    if ('fov' in camera) { camera.fov = FOV_ROTEIRO; camera.updateProjectionMatrix() }
+  }, [camera])
+  useFrame(() => {
+    const c = roteiro.cam
+    camera.position.set(c.px, c.py, c.pz)
+    camera.lookAt(tmp.alvo.set(c.tx, c.ty, c.tz))
+    if (luz.current) {
+      luz.current.color.lerpColors(tmp.creme, tmp.terracota, roteiro.calor)
+      luz.current.intensity = 3.2 + 0.8 * roteiro.calor
+    }
+  })
+  return null
+}
+
+/** Tudo que usa os materiais compartilhados: o pacote, a pilha (só no roteiro) e os grãos. */
+function Cena({ cores, animado, controle, roteiro, graos }: { cores: Record<Token, string>; animado: boolean; controle: React.RefObject<Controle>; roteiro?: Roteiro; graos: number }) {
+  const materiais = useMateriais(cores, controle)
+  return (
+    <>
+      <Pacote materiais={materiais} animado={animado} controle={controle} roteiro={roteiro} />
+      {roteiro && <Pilha materiais={materiais} roteiro={roteiro} />}
+      <Graos quantos={graos} cores={cores} controle={controle} animado={animado} roteiro={roteiro} />
+    </>
   )
 }
 
@@ -198,7 +301,7 @@ function Ambiente({ cores }: { cores: Record<Token, string> }) {
   )
 }
 
-export default function CenaPacote() {
+export default function CenaPacote({ roteiro }: { roteiro?: Roteiro } = {}) {
   const cores = useMemo(lerTokens, [])
   const reduzido = useMedia('(prefers-reduced-motion: reduce)')
   const celular = useMedia('(max-width: 767px)')
@@ -208,7 +311,8 @@ export default function CenaPacote() {
   const cam = CAMERA[v]
 
   const quadro = useRef<HTMLDivElement>(null)
-  const controle = useRef<Controle>(novoControle(GIRO_INICIAL[v]))
+  const controle = useRef<Controle>(novoControle(roteiro ? 0 : GIRO_INICIAL[v]))
+  const luz = useRef<DirectionalLight>(null)
   // só em desenvolvimento: deixa o estado da interação visível no console e nos testes
   useEffect(() => { if (import.meta.env.DEV) (window as { __cena?: Controle }).__cena = controle.current }, [])
   const [visivel, setVisivel] = useState(true)
@@ -305,7 +409,7 @@ export default function CenaPacote() {
       data-cena="pacote"
       role="img"
       aria-label="Pacote de café da Grão Austral em papel kraft cor de café, com o logo em creme envernizado, cercado de grãos de café. Arraste para girar."
-      className="mascara-cena aspect-square w-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
+      className={`mascara-cena w-full cursor-grab touch-pan-y select-none active:cursor-grabbing ${roteiro ? 'h-full' : 'aspect-square'}`}
       onPointerDown={comecar}
       onPointerMove={mover}
       onPointerUp={soltar}
@@ -320,7 +424,7 @@ export default function CenaPacote() {
         camera={{ position: cam.pos, fov: 28, near: 0.1, far: 50 }}
         gl={{ antialias: true, alpha: true, preserveDrawingBuffer: import.meta.env.DEV }}
       >
-        <Camera alvo={cam.alvo} />
+        {roteiro ? <CameraELuzDoRoteiro roteiro={roteiro} luz={luz} cores={cores} /> : <Camera alvo={cam.alvo} />}
         <LigarControle controle={controle} />
         <SoftShadows size={40} samples={16} focus={0.5} />
         <Ambiente cores={cores} />
@@ -328,6 +432,7 @@ export default function CenaPacote() {
         <hemisphereLight args={[cores.surface, cores['bg-2'], 1.1]} />
         {/* luz principal quente, da esquerda, um pouco acima e à frente: é ela que faz a sombra */}
         <directionalLight
+          ref={luz}
           position={[-3.6, 6.2, 3.6]}
           color={cores.bg}
           intensity={3.2}
@@ -335,18 +440,17 @@ export default function CenaPacote() {
           shadow-mapSize={[2048, 2048]}
           shadow-bias={-0.0004}
           shadow-normalBias={0.02}
-          shadow-camera-left={-3.5}
-          shadow-camera-right={3.5}
-          shadow-camera-top={3.5}
-          shadow-camera-bottom={-3.5}
+          shadow-camera-left={-4.5}
+          shadow-camera-right={4.5}
+          shadow-camera-top={4.5}
+          shadow-camera-bottom={-4.5}
           shadow-camera-near={1}
           shadow-camera-far={16}
         />
         {/* contraluz fraca da direita, só para o lado escuro não virar preto */}
         <directionalLight position={[4, 2, -1.5]} color={cores['bg-2']} intensity={0.6} />
 
-        <Pacote cores={cores} animado={animado} controle={controle} />
-        <Graos quantos={celular ? 32 : 64} cores={cores} controle={controle} animado={animado} />
+        <Cena cores={cores} animado={animado} controle={controle} roteiro={roteiro} graos={celular ? 32 : 64} />
 
         {/* chão: o creme é o próprio fundo da página; o plano só recebe a sombra, em tom de café */}
         <mesh rotation-x={-Math.PI / 2} receiveShadow>

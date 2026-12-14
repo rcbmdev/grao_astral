@@ -86,7 +86,8 @@
   }
 }
 
-/* Borda da cena 3D: o canvas some em degradê nas bordas, para grãos e sombra não serem cortados em linha reta.
+/* Borda da cena 3D (e das imagens dos atos): some em degradê nas bordas, para grãos e sombra não serem
+   cortados em linha reta e o fundo da imagem não aparecer como um retângulo sobre o creme da página.
    A máscara só usa a transparência da cor; qualquer token serve. */
 @utility mascara-cena {
   -webkit-mask-image: radial-gradient(closest-side, var(--fg) 74%, transparent);

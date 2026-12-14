@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, Euler, type InstancedMesh, Matrix4, Quaternion, Raycaster, Vector2, Vector3 } from 'three'
 import type { Controle } from './controle'
+import type { Roteiro } from './roteiro'
 import { geometriaDoGrao, sortearOrbitas } from './formaGrao'
 import type { Token } from './tokens'
 
@@ -11,9 +12,11 @@ import type { Token } from './tokens'
 const RAIO_AFASTA = 0.75     // distância do raio do ponteiro em que o grão começa a fugir
 const FORCA = 0.8
 
-type Props = { quantos: number; cores: Record<Token, string>; controle: React.RefObject<Controle>; animado: boolean }
+type Props = { quantos: number; cores: Record<Token, string>; controle: React.RefObject<Controle>; animado: boolean; roteiro?: Roteiro }
 
-export function Graos({ quantos, cores, controle, animado }: Props) {
+const ALTURA_QUEDA = 5     // de quanto acima da órbita o grão cai no ato 1
+
+export function Graos({ quantos, cores, controle, animado, roteiro }: Props) {
   const malha = useRef<InstancedMesh>(null)
   const geometria = useMemo(geometriaDoGrao, [])
   const orbitas = useMemo(() => sortearOrbitas(quantos), [quantos])
@@ -48,6 +51,12 @@ export function Graos({ quantos, cores, controle, animado }: Props) {
     orbitas.forEach((o, i) => {
       const a = o.angulo + t * o.velocidade
       p.set(Math.cos(a) * o.raioX, o.altura + Math.sin(t * 0.6 + o.fase) * o.balanco, Math.sin(a) * o.raioZ)
+      if (roteiro && roteiro.queda < 1) {
+        // ato 1: cada grão cai com um atraso próprio e freia ao chegar (power3.out), sobre o pacote e em volta dele
+        const atraso = o.fase / (Math.PI * 2)
+        const k = Math.min(1, Math.max(0, roteiro.queda * 1.8 - atraso * 0.8))
+        p.y += (1 - k) ** 3 * (ALTURA_QUEDA + atraso * 2)
+      }
 
       alvo.set(0, 0, 0)
       if (usaPonteiro) {

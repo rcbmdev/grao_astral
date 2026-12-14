@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "check": "npm run build && npm run check:tokens"
+    "check": "npm run build && npm run check:tokens",
+    "imagens:atos": "node scripts/imagens-atos.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

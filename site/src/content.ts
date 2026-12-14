@@ -16,15 +16,42 @@ export const nav = [
   { href: '#perguntas', label: 'Perguntas' },
 ]
 
-// 1 · Início — brief §1 (missão) e §7 (frase-exemplo do tom de voz)
+// 1 · Início — brief §7 (frase-exemplo do tom de voz) e os 4 atos do roteiro de rolagem (roteiro_scroll.md).
+// O título de cada ato vem do roteiro; a linha de apoio, só de fatos do brief (§1, §3 e valores).
 export const inicio = {
   kicker: 'Cafés especiais · Florianópolis',
   titulo: 'Torrado na segunda, na sua mesa na sexta.',
-  texto:
-    'Compramos café de pequenos produtores do Sul de Minas e da Serra da Mantiqueira, torramos em pequenos lotes e entregamos por assinatura mensal.',
-  missao: 'Levar café de pequenos produtores, torrado na semana, à sua casa e ao seu escritório.',
-  ctaPrincipal: { href: '#planos', label: 'Ver os planos' },
-  ctaSecundario: { href: '#empresas', label: 'Café para empresas' },
+  atos: [
+    {
+      numero: '01', nome: 'Origem',
+      titulo: 'Do pé de café na Mantiqueira',
+      apoio: 'Compramos de 18 pequenos produtores do Sul de Minas e da Serra da Mantiqueira, e pagamos acima do preço de mercado.',
+    },
+    {
+      numero: '02', nome: 'Torra',
+      titulo: 'Torrado na semana em que você recebe',
+      apoio: 'Torra em pequenos lotes, em Florianópolis. Nenhum café sai daqui com mais de 7 dias de torra.',
+    },
+    {
+      numero: '03', nome: 'Produto',
+      titulo: 'Escolha seu plano',
+      apoio: 'De 1 a 4 pacotes de 250 g por mês, a partir de R$ 49.',
+      link: { href: '#planos', label: 'Ver os planos' },
+    },
+    {
+      numero: '04', nome: 'Para empresas',
+      titulo: 'Café especial no seu escritório',
+      apoio: 'Plano Escritório: a partir de 3 kg por mês, com moedor emprestado.',
+      link: { href: '#empresas', label: 'Café para empresas' },
+    },
+  ] as { numero: string; nome: string; titulo: string; apoio: string; link?: { href: string; label: string } }[],
+  /** imagens do estado final de cada ato (geradas por npm run imagens:atos), para o celular e o movimento reduzido */
+  imagens: [
+    'Pacote de café Grão Austral visto de cima, com grãos de café caídos em volta',
+    'Pacote de café Grão Austral virando sob uma luz quente cor de terracota',
+    'Pacote de café Grão Austral visto de perto, com o logo em creme na frente e grãos em volta',
+    'Pacote de café Grão Austral em pé, ao lado de uma pilha de pacotes iguais',
+  ],
 }
 
 // 2 · Como funciona — brief §1 (origem, torra, assinatura), §3 (cartão do produtor) e valor "Frescor"
@@ -85,9 +112,9 @@ export const numeros = {
   kicker: 'Quem já recebe nosso café',
   titulo: 'Todo mês, café fresco para 2.400 assinantes',
   itens: [
-    { valor: '2.400', rotulo: 'assinantes ativos' },
-    { valor: '18', rotulo: 'produtores parceiros' },
-    { valor: '2023', rotulo: 'ano de fundação, em Florianópolis' },
+    { valor: '2.400', rotulo: 'assinantes ativos', contar: true },
+    { valor: '18', rotulo: 'produtores parceiros', contar: true },
+    { valor: '2023', rotulo: 'ano de fundação, em Florianópolis', contar: false },
   ],
 }
 
