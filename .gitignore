@@ -1,0 +1,7 @@
+node_modules/
+qa/
+# PNGs do export (base do PPTX) de cada deck: dist/png/ e dist/<deck>/png/
+dist/png/
+dist/*/png/
+.DS_Store
+.claude/settings.local.json

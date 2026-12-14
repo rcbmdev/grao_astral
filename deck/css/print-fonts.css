@@ -1,0 +1,16 @@
+/* GERADO por scripts/print-fonts.mjs. Não edite: rode o script (o export já roda).
+   Fontes estáticas usadas só no PDF (modo ?print); na tela o deck usa as variáveis de tokens.css. */
+@font-face { font-family: "Fraunces Print 112"; src: url("../vendor/fonts/print/fraunces-print-112-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Fraunces Print 140"; src: url("../vendor/fonts/print/fraunces-print-140-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Fraunces Print 144"; src: url("../vendor/fonts/print/fraunces-print-144-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Fraunces Print 40"; src: url("../vendor/fonts/print/fraunces-print-40-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Fraunces Print 60"; src: url("../vendor/fonts/print/fraunces-print-60-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Fraunces Print 72"; src: url("../vendor/fonts/print/fraunces-print-72-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Fraunces Print 84"; src: url("../vendor/fonts/print/fraunces-print-84-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Inter Print 16"; src: url("../vendor/fonts/print/inter-print-16-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Inter Print 20"; src: url("../vendor/fonts/print/inter-print-20-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Inter Print 24"; src: url("../vendor/fonts/print/inter-print-24-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Inter Print 24"; src: url("../vendor/fonts/print/inter-print-24-600.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Inter Print 32"; src: url("../vendor/fonts/print/inter-print-32-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Inter Print 32"; src: url("../vendor/fonts/print/inter-print-32-700.woff2") format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "JetBrains Mono Print"; src: url("../vendor/fonts/print/jetbrains-mono-print-700.woff2") format("woff2"); font-weight: 700; font-display: block; }
