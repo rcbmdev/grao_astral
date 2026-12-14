@@ -1,7 +1,7 @@
 // qa.mjs — percorre todos os slides em vários viewports, tira screenshots e reprova o que quebrou.
 // Uso: node scripts/qa.mjs [--viewports=desktop|all|nome,nome] [--slide=3] [--settle=1400] [--engine=chromium|firefox|webkit] [--deck=nome]
 // Saída: qa/report.md, qa/report.json, qa/index.html (folha de contato) e qa/<viewport>/NN.png
-// --deck=proposta-cafeterias confere deck/proposta-cafeterias.html e salva em qa/proposta-cafeterias/ (padrão: index)
+// --deck=proposta-cafeterias confere deck/proposta-cafeterias.html e salva em qa/proposta-cafeterias/ (padrão: index.html da raiz)
 import { mkdirSync, writeFileSync, rmSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -10,10 +10,12 @@ import * as pw from 'playwright';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
 const deckName = String(args.deck || 'index').replace(/\.html$/, '');
-if (!existsSync(join(root, 'deck', deckName + '.html'))) { console.error(`✗ deck/${deckName}.html não existe`); process.exit(1); }
-const deckUrl = pathToFileURL(join(root, 'deck', deckName + '.html')).href;
+// o deck principal fica na raiz (index.html, servido pelo GitHub Pages); os outros em deck/<nome>.html
+const deckFile = deckName === 'index' ? join(root, 'index.html') : join(root, 'deck', deckName + '.html');
+if (!existsSync(deckFile)) { console.error(`✗ ${deckFile} não existe`); process.exit(1); }
+const deckUrl = pathToFileURL(deckFile).href;
 // o deck principal fica em qa/; os outros em qa/<nome>/ (e limpar o principal não apaga os outros)
-const otherDecks = readdirSync(join(root, 'deck')).filter(f => f.endsWith('.html') && f !== 'index.html').map(f => f.slice(0, -5));
+const otherDecks = readdirSync(join(root, 'deck')).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
 const outDir = deckName === 'index' ? join(root, 'qa') : join(root, 'qa', deckName);
 const rel = deckName === 'index' ? 'qa' : 'qa/' + deckName;
 const settle = Number(args.settle || 1400);

@@ -6,10 +6,11 @@
   <title>Grão Austral · Pitch para investidores-anjo</title>
   <meta name="description" content="Café especial rastreável, torrado na semana, chegando aos escritórios. Captação de R$ 1,5 milhão para a operação B2B.">
   <meta name="theme-color" content="#F3E9DC">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/print-fonts.css">
-  <link rel="stylesheet" href="css/deck.css">
-  <link rel="stylesheet" href="css/scenes.css">
+  <!-- deck principal na raiz para o GitHub Pages; CSS, JS e fontes ficam em deck/ (compartilhados com as propostas) -->
+  <link rel="stylesheet" href="deck/css/tokens.css">
+  <link rel="stylesheet" href="deck/css/print-fonts.css">
+  <link rel="stylesheet" href="deck/css/deck.css">
+  <link rel="stylesheet" href="deck/css/scenes.css">
 </head>
 <body>
 <main class="deck" aria-live="polite">
@@ -265,22 +266,22 @@ QR com o link do deck (versão celular) e contato: [A CONFIRMAR COM A EMPRESA].<
 <div id="deck-options" hidden>
   <div class="deck-panel">
     <header><h2>Apresentação e materiais</h2><button class="deck-btn" data-action="close">Fechar</button></header>
-    <p><a href="../dist/deck.pdf">Baixar PDF</a> · <a href="../dist/deck.pptx">Baixar PowerPoint</a></p>
+    <p><a href="dist/deck.pdf">Baixar PDF</a> · <a href="dist/deck.pptx">Baixar PowerPoint</a></p>
   </div>
 </div>
 
-<script src="vendor/gsap.min.js"></script>
-<script src="js/recipes.js"></script>
-<script src="js/deck.js"></script>
+<script src="deck/vendor/gsap.min.js"></script>
+<script src="deck/js/recipes.js"></script>
+<script src="deck/js/deck.js"></script>
 <!-- uma cena por arquivo, mesmo nome do data-id -->
-<script src="js/scenes/capa.js"></script>
-<script src="js/scenes/problema.js"></script>
-<script src="js/scenes/solucao.js"></script>
-<script src="js/scenes/tracao.js"></script>
-<script src="js/scenes/plano-escritorio.js"></script>
-<script src="js/scenes/mercado.js"></script>
-<script src="js/scenes/time.js"></script>
-<script src="js/scenes/investimento.js"></script>
-<script src="js/scenes/fechamento.js"></script>
+<script src="deck/js/scenes/capa.js"></script>
+<script src="deck/js/scenes/problema.js"></script>
+<script src="deck/js/scenes/solucao.js"></script>
+<script src="deck/js/scenes/tracao.js"></script>
+<script src="deck/js/scenes/plano-escritorio.js"></script>
+<script src="deck/js/scenes/mercado.js"></script>
+<script src="deck/js/scenes/time.js"></script>
+<script src="deck/js/scenes/investimento.js"></script>
+<script src="deck/js/scenes/fechamento.js"></script>
 </body>
 </html>

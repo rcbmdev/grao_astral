@@ -35,6 +35,8 @@ npm run export -- --only=pdf
 ## Publicar
 
 O deck é estático: publique a pasta `deck/` (GitHub Pages, Netlify, Vercel, qualquer hospedagem).
+Neste projeto: o GitHub Pages publica a raiz do repositório (`index.html` + `deck/` + `dist/`), e o
+painel de opções já aponta para `dist/deck.pdf` e `dist/deck.pptx` (versionados no git). Reexporte e faça commit.
 Para o link de download no painel de opções, copie `dist/deck.pdf` e `dist/deck.pptx` para
 `deck/downloads/` e ajuste os `href` no `#deck-options` do `index.html`. Use `?v=N` no link a cada
 nova versão para não servir arquivo antigo em cache.

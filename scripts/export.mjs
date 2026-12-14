@@ -1,7 +1,7 @@
 // export.mjs — gera dist/deck.pdf (texto pesquisável), dist/deck.pptx (imagem por slide + notas) e dist/png/NN.png
 // Cada slide é exportado no label 'final' da sua timeline (veja a skill animated-scenes).
 // Uso: node scripts/export.mjs [--only=pdf|pptx|png] [--deck=nome]
-// --deck=proposta-cafeterias exporta deck/proposta-cafeterias.html para dist/proposta-cafeterias/ (padrão: index → dist/)
+// --deck=proposta-cafeterias exporta deck/proposta-cafeterias.html para dist/proposta-cafeterias/ (padrão: index.html da raiz → dist/)
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,8 +14,10 @@ const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = 
 const only = args.only;
 const want = k => !only || only === k || (k === 'png' && only === 'pptx');
 const deckName = String(args.deck || 'index').replace(/\.html$/, '');
-if (!existsSync(join(root, 'deck', deckName + '.html'))) { console.error(`✗ deck/${deckName}.html não existe`); process.exit(1); }
-const deck = pathToFileURL(join(root, 'deck', deckName + '.html')).href;
+// o deck principal fica na raiz (index.html, servido pelo GitHub Pages); os outros em deck/<nome>.html
+const deckFile = deckName === 'index' ? join(root, 'index.html') : join(root, 'deck', deckName + '.html');
+if (!existsSync(deckFile)) { console.error(`✗ ${deckFile} não existe`); process.exit(1); }
+const deck = pathToFileURL(deckFile).href;
 const dist = deckName === 'index' ? join(root, 'dist') : join(root, 'dist', deckName);
 const rel = deckName === 'index' ? 'dist' : 'dist/' + deckName;
 mkdirSync(join(dist, 'png'), { recursive: true });

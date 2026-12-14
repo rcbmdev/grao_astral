@@ -2,7 +2,7 @@
 //
 // Por quê: o Chromium grava fonte VARIÁVEL no PDF como Type3, e aí o texto sai picotado
 // ("Prod ut or"): a busca e o copiar/colar falham. Fonte estática sai como fonte normal.
-// Como: abre cada deck de deck/*.html em ?print, lê Deck.printFonts (fonte, peso e tamanho óptico de cada texto,
+// Como: abre cada deck (index.html da raiz e deck/*.html) em ?print, lê Deck.printFonts (fonte, peso e tamanho óptico de cada texto,
 // calculados por deck.js) e corta cada combinação a partir da MESMA fonte variável de tokens.css,
 // com fontTools (varLib.instancer). Assim o PDF fica igual à tela, e não com o corte "de texto" genérico.
 // Só gera o que falta (cache por nome de arquivo). Chamado pelo export; pode rodar sozinho:
@@ -18,8 +18,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const deckDir = join(root, 'deck');
 const outDir = join(deckDir, 'vendor', 'fonts', 'print');
 const cssOut = join(deckDir, 'css', 'print-fonts.css');
-// todos os decks da pasta (index.html, propostas...): o print-fonts.css é compartilhado
-const decks = readdirSync(deckDir).filter(f => f.endsWith('.html'));
+// todos os decks: o principal na raiz (index.html) e os de deck/*.html; o print-fonts.css é compartilhado
+const decks = [join(root, 'index.html')].concat(readdirSync(deckDir).filter(f => f.endsWith('.html')).map(f => join(deckDir, f)));
 
 // fonte variável de cada família, lida dos @font-face de tokens.css (troca de marca não exige mexer aqui)
 const tokens = readFileSync(join(deckDir, 'css', 'tokens.css'), 'utf8');
@@ -34,7 +34,7 @@ const browser = await chromium.launch();
 const seen = new Map();
 for (const d of decks) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  await page.goto(pathToFileURL(join(deckDir, d)).href + '?print');
+  await page.goto(pathToFileURL(d).href + '?print');
   await page.waitForFunction(() => window.Deck && window.Deck.ready);
   for (const c of await page.evaluate(() => window.Deck.printFonts || [])) seen.set(c.family + '|' + c.weight, c);
   await page.close();

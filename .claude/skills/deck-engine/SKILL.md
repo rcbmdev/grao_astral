@@ -8,6 +8,12 @@ description: Cria e mantém o deck interativo em HTML (motor de slides próprio 
 O deck é um **site estático**, sem build: `deck/index.html` + CSS + scripts clássicos.
 Abre com duplo clique (file://), funciona offline no palco, e o mesmo HTML gera PDF e PPTX.
 
+> **Neste projeto (Grão Austral):** o deck principal fica em **`index.html` na raiz** (servido pelo
+> GitHub Pages) e carrega `deck/css/`, `deck/js/` e `deck/vendor/`. Outros decks ficam em
+> `deck/<nome>.html` (ex.: `deck/proposta-cafeterias.html`) e usam os mesmos arquivos. No QA e no
+> export, `--deck=<nome>` escolhe o deck; sem ele, vale o `index.html` da raiz. Onde este guia diz
+> `deck/index.html`, leia `index.html` da raiz, e os `<script>` das cenas ficam em `deck/js/scenes/`.
+
 ## Começar um projeto (só uma vez)
 
 Na raiz do projeto:
