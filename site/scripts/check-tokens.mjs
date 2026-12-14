@@ -16,7 +16,8 @@ const walk = (dir, exts) => readdirSync(dir).flatMap(f => {
   const p = join(dir, f)
   return statSync(p).isDirectory() ? walk(p, exts) : exts.some(e => p.endsWith(e)) ? [p] : []
 })
-const COLOR_FN = /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi
+// sem a flag i: as funções de cor do CSS são minúsculas, e assim `new Color(...)` do three.js (que só lê tokens) passa
+const COLOR_FN = /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/g
 const HEX = /#[0-9a-f]{3,8}\b/gi
 // cor → [r, g, b, a]: o minificador troca rgba(59,36,22,.12) por #3b24161f, então compara pelo valor
 function rgba(c) {

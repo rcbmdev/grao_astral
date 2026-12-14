@@ -1,7 +1,10 @@
+import { lazy, Suspense } from 'react'
 import { inicio } from '../content'
-import { Scene3DSlot } from '../components/Scene3DSlot'
 
-/** 1 · Início: a frase da marca, o que a empresa faz e o bloco reservado para o 3D. */
+// O three.js vem num arquivo à parte, carregado depois do texto: o hero aparece sem esperar o 3D.
+const CenaPacote = lazy(() => import('../three/CenaPacote'))
+
+/** 1 · Início: a frase da marca, o que a empresa faz e o pacote em 3D. */
 export function Inicio() {
   return (
     <section id="inicio" aria-labelledby="inicio-titulo" className="py-14 md:py-24">
@@ -24,7 +27,9 @@ export function Inicio() {
             <span className="font-semibold text-fg">Nossa missão:</span> {inicio.missao}
           </p>
         </div>
-        <Scene3DSlot />
+        <Suspense fallback={<div className="aspect-square w-full" />}>
+          <CenaPacote />
+        </Suspense>
       </div>
     </section>
   )

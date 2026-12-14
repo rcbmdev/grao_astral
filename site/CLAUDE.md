@@ -47,8 +47,19 @@ Diferente do deck (`../index.html` e `../deck/`), que roda sem build, por `file:
 ## Estado atual
 
 - 7 seções em `src/sections/`, com o texto final do brief e 5 perguntas de FAQ.
-- **Sem 3D e sem animação por enquanto.** No hero há um bloco reservado (`src/components/Scene3DSlot.tsx`)
-  onde entra a cena de React Three Fiber.
+- **3D no hero:** `src/three/CenaPacote.tsx`, carregado sob demanda (`lazy`). Tudo feito com primitivas e cores
+  dos tokens lidas em tempo de execução (`tokens.ts`); sem HDR e sem modelo externo.
+  - Pacote (`forma.ts`): corpo deformado, topo dobrado e válvula. Papel kraft gerado no código com relevo (`kraft.ts`).
+  - Estampa (`estampa.ts`): `public/logo.svg` em creme como decal, com verniz localizado na silhueta do logo
+    (o reflexo vem de um ambiente montado com `Lightformer`, nas cores dos tokens).
+  - Grãos (`Graos.tsx`, `formaGrao.ts`): um `InstancedMesh` em órbita em volta do pacote, 64 no desktop e 32 no celular;
+    fogem do ponteiro.
+  - Interação: arrastar gira com inércia; inclina na direção do mouse (desktop) ou do aparelho (giroscópio; no iPhone
+    a permissão é pedida no primeiro toque). Estado em `controle.ts`.
+  - Para quando sai da tela. Com `prefers-reduced-motion` nada se move sozinho; só gira enquanto é arrastado.
+  - Em `npm run dev`: `?vista=frente|lado|cima` fixa a câmera; `window.__cena` mostra o estado da interação.
+- `public/logo.svg` é um **rascunho** feito a partir da descrição do brief §8; troque pelo logo oficial.
+- Ainda sem animação GSAP nas seções.
 
 ## Animação (GSAP) e 3D: regras herdadas da skill animated-scenes
 

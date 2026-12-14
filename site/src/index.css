@@ -85,3 +85,10 @@
     html { scroll-behavior: auto; }
   }
 }
+
+/* Borda da cena 3D: o canvas some em degradê nas bordas, para grãos e sombra não serem cortados em linha reta.
+   A máscara só usa a transparência da cor; qualquer token serve. */
+@utility mascara-cena {
+  -webkit-mask-image: radial-gradient(closest-side, var(--fg) 74%, transparent);
+  mask-image: radial-gradient(closest-side, var(--fg) 74%, transparent);
+}

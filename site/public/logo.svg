@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160" width="120" height="160" role="img" aria-label="Grão Austral">
+  <!-- Rascunho a partir do brief §8: "grão de café estilizado em linha única, cor #3B2416". Trocar pelo logo oficial. -->
+  <path d="M60 18 A40 62 0 1 1 60 142 A40 62 0 1 1 60 18 C38 52 82 106 60 142"
+        transform="rotate(-18 60 80)" fill="none" stroke="#3B2416" stroke-width="6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
