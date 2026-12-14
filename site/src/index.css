@@ -1,0 +1,87 @@
+/* source(none) + @source: o Tailwind só lê src/. Sem isso ele varre também CLAUDE.md e scripts/
+   e cria classes falsas a partir dos exemplos de texto que encontra lá. */
+@import "tailwindcss" source(none);
+@source "./";
+
+/*
+  Tema do Tailwind = tokens de ../../deck/css/tokens.css (importado em main.tsx).
+
+  - `--color-*: initial` e `--font-*: initial` apagam a paleta e as fontes padrão do Tailwind:
+    `bg-red-500`, `text-white`, `font-serif` etc. deixam de existir. Só sobram as classes abaixo.
+  - `inline`: a classe usa o token direto (`bg-surface` → `background-color: var(--surface)`).
+  - `reference`: o Tailwind não reescreve as variáveis no :root. Assim `--font-display` e
+    `--font-sans` continuam sendo as do tokens.css (os nomes coincidem com os do Tailwind).
+
+  Cor ou fonte nova: crie o token em deck/css/tokens.css (vale para o deck e para o site) e ligue aqui.
+  `npm run check:tokens` reprova cor ou fonte escrita fora dos tokens.
+*/
+@theme inline reference {
+  --color-*: initial;
+  --font-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+
+  /* superfícies */
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-term-bg: var(--term-bg);
+  --color-phone-bg: var(--phone-bg);
+
+  /* texto */
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-dim: var(--fg-dim);
+
+  /* marca: --accent para texto; --accent-fill só para grafismos (3.28:1 sobre o creme) */
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-2: var(--accent-2);
+  --color-accent-glow: var(--accent-glow);
+
+  /* status */
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-err: var(--err);
+  --color-add-bg: var(--add-bg);
+  --color-del-bg: var(--del-bg);
+
+  /* fontes: Fraunces nos títulos, Inter no texto, mono só para código */
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-label: var(--font-label);
+  --font-mono: var(--font-mono);
+  --default-font-family: var(--font-sans);
+  --default-mono-font-family: var(--font-mono);
+
+  /* sombra: a única do sistema */
+  --shadow-card: var(--shadow);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  ::selection {
+    background-color: var(--accent-glow);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+}
